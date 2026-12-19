@@ -36,6 +36,7 @@ make install env        # deps + .env
 make db-up              # Postgres on localhost:5432
 make migrate            # apply migrations
 make sample-seed        # load sample vendors with check-in statuses (re-runnable; or npm run sample-seed)
+make sample-reset       # remove just the sample vendors; `make data-wipe` deletes every visit row
 make dev                # API on :3000, web on :5173
 ```
 

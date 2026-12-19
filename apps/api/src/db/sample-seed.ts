@@ -5,17 +5,8 @@
 import { inArray } from 'drizzle-orm';
 import { loadConfig } from '../config.js';
 import { createDb } from './client.js';
+import { MINUTE, SAMPLE } from './sample-data.js';
 import { visits } from './schema.js';
-
-const MINUTE = 60_000;
-
-// createdMinAgo / checkedInMinAgo: minutes before the seed runs. All sample vendors are checked in.
-const SAMPLE = [
-  { name: 'Jimmy Johnson', createdMinAgo: 70, checkedInMinAgo: 55 },
-  { name: 'Michael Irving', createdMinAgo: 65, checkedInMinAgo: 50 },
-  { name: 'Troy Aikman', createdMinAgo: 60, checkedInMinAgo: 50 },
-  { name: 'Val Kilmer', createdMinAgo: 66, checkedInMinAgo: 49 },
-];
 
 const config = loadConfig();
 const { db, close } = createDb(config.DATABASE_URL);
