@@ -21,6 +21,7 @@
     "check": "npm run lint && npm run typecheck && npm run test",
     "db:generate": "npm run db:generate -w apps/api",
     "db:migrate": "npm run db:migrate -w apps/api",
+    "sample-seed": "npm run sample-seed -w apps/api",
     "adr": "node scripts/adr.mjs"
   },
   "devDependencies": {

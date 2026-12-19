@@ -27,6 +27,9 @@ db-down: ## Stop Postgres
 migrate: env ## Apply pending migrations
 	npm run db:migrate
 
+sample-seed: env ## Load sample vendors with check-in statuses (re-runnable)
+	npm run sample-seed
+
 dev: preflight ## Run API and web dev servers on the host (Ctrl-C stops both)
 	@trap 'kill 0' SIGINT; npm run dev:api & npm run dev:web & wait
 
@@ -56,4 +59,4 @@ test: ## Run tests
 adr: ## Create a new ADR: make adr title="Use X for Y"
 	npm run adr -- new "$(title)"
 
-.PHONY: help install env preflight db-up db-down migrate dev dev-docker down check test adr
+.PHONY: help install env preflight db-up db-down migrate sample-seed dev dev-docker down check test adr

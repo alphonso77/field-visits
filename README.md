@@ -35,6 +35,7 @@ nvm use                 # Node 22 (see .nvmrc)
 make install env        # deps + .env
 make db-up              # Postgres on localhost:5432
 make migrate            # apply migrations
+make sample-seed        # load sample vendors with check-in statuses (re-runnable; or npm run sample-seed)
 make dev                # API on :3000, web on :5173
 ```
 
