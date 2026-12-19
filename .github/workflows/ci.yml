@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: field_visits
+          POSTGRES_PASSWORD: field_visits
+          POSTGRES_DB: field_visits_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U field_visits"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://field_visits:field_visits@localhost:5432/field_visits_test
+      CORS_ORIGINS: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run db:migrate
+      - run: npm test
+      - run: npm run build
+      - run: npx expo export --platform ios --output-dir /tmp/export-check
+        working-directory: apps/mobile
+        env: { CI: "1", EXPO_NO_TELEMETRY: "1" }
