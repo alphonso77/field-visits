@@ -24,5 +24,7 @@ export const api = {
   listVisits: () => call<Visit[]>('/api/v1/visits'),
   createVisit: (body: CreateVisitRequest) =>
     call<Visit>('/api/v1/visits', { method: 'POST', body: JSON.stringify(body) }),
+  checkIn: (id: number) => call<Visit>(`/api/v1/visits/${id}/check-in`, { method: 'POST' }),
+  checkOut: (id: number) => call<Visit>(`/api/v1/visits/${id}/check-out`, { method: 'POST' }),
   deleteVisit: (id: number) => call<void>(`/api/v1/visits/${id}`, { method: 'DELETE' }),
 };

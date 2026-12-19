@@ -62,6 +62,32 @@ describe.skipIf(!hasDb)('visits (needs DATABASE_URL)', () => {
     expect(bad.statusCode).toBe(400);
   });
 
+  it('checks in and out, rejecting repeats and unknown ids', async () => {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/visits',
+      payload: { name: `chk-${Date.now()}` },
+    });
+    const { id } = created.json();
+    expect(created.json().checkedInAt).toBeNull();
+    const post = (action: string, target: number | string = id) =>
+      app.inject({ method: 'POST', url: `/api/v1/visits/${target}/${action}` });
+
+    expect((await post('check-out')).statusCode).toBe(409); // never checked in
+    const inRes = await post('check-in');
+    expect(inRes.statusCode).toBe(200);
+    expect(inRes.json().checkedInAt).not.toBeNull();
+    expect(inRes.json().checkedOutAt).toBeNull();
+    expect((await post('check-in')).statusCode).toBe(409); // already in
+    const outRes = await post('check-out');
+    expect(outRes.statusCode).toBe(200);
+    expect(outRes.json().checkedOutAt).not.toBeNull();
+    expect((await post('check-in')).json().checkedOutAt).toBeNull(); // back in
+    expect((await post('check-in', 999999999)).statusCode).toBe(404);
+    expect((await post('check-in', 'abc')).statusCode).toBe(400);
+    await app.inject({ method: 'DELETE', url: `/api/v1/visits/${id}` });
+  });
+
   // Streams need a real socket: app.inject cannot hold a response open. `connection: close`
   // on each request keeps app.close() from waiting on an idle keep-alive socket.
   it('streams a visits-changed event on connect, after a create and after a delete', async () => {

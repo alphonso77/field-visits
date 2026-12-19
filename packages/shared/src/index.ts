@@ -4,6 +4,10 @@ export interface Visit {
   id: number;
   name: string;
   createdAt: string; // ISO 8601
+  /** Set while (and after) the visit has been checked in; null if never. */
+  checkedInAt: string | null;
+  /** Set on check-out; cleared by the next check-in. Checked in = checkedInAt && !checkedOutAt. */
+  checkedOutAt: string | null;
 }
 
 export interface CreateVisitRequest {

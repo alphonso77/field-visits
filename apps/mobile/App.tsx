@@ -6,6 +6,8 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { api } from './src/api';
 import { useChangeEvents } from './src/useChangeEvents';
 
+const isCheckedIn = (v: Visit) => v.checkedInAt !== null && v.checkedOutAt === null;
+
 function Screen() {
   const [rows, setRows] = useState<Visit[]>([]);
   const [name, setName] = useState('');
@@ -49,6 +51,16 @@ function Screen() {
     }
   }
 
+  function toggleCheck(row: Visit) {
+    (isCheckedIn(row) ? api.checkOut(row.id) : api.checkIn(row.id))
+      .then((updated) => setRows((prev) => prev.map((r) => (r.id === updated.id ? updated : r))))
+      .catch((e: Error) => setError(e.message));
+  }
+
+  const checkedIn = rows
+    .filter(isCheckedIn)
+    .sort((a, b) => (a.checkedInAt as string).localeCompare(b.checkedInAt as string));
+
   function confirmDelete(row: Visit) {
     Alert.alert('Delete?', row.name, [
       { text: 'Cancel', style: 'cancel' },
@@ -79,6 +91,17 @@ function Screen() {
         <Button title="Add" onPress={add} />
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      <Text style={styles.heading}>Checked in now ({checkedIn.length})</Text>
+      {checkedIn.length === 0 ? <Text style={styles.small}>Nobody is checked in.</Text> : null}
+      {checkedIn.map((v) => (
+        <Text key={v.id} style={styles.item}>
+          {v.name}{' '}
+          <Text style={styles.small}>
+            since {new Date(v.checkedInAt as string).toLocaleTimeString()}
+          </Text>
+        </Text>
+      ))}
+      <Text style={styles.heading}>All visits</Text>
       <FlatList
         data={rows}
         keyExtractor={(r) => String(r.id)}
@@ -90,6 +113,10 @@ function Screen() {
               {item.name}{' '}
               <Text style={styles.small}>{new Date(item.createdAt).toLocaleString()}</Text>
             </Text>
+            <Button
+              title={isCheckedIn(item) ? 'Check out' : 'Check in'}
+              onPress={() => toggleCheck(item)}
+            />
             <Button title="Delete" color="#b00020" onPress={() => confirmDelete(item)} />
           </View>
         )}
@@ -115,5 +142,6 @@ const styles = StyleSheet.create({
   itemRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   item: { flex: 1, paddingVertical: 8, fontSize: 16 },
   small: { fontSize: 12, color: '#777' },
+  heading: { fontSize: 18, fontWeight: '600', marginTop: 12, marginBottom: 4 },
   error: { color: '#b00020', marginBottom: 8 },
 });

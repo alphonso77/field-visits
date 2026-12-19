@@ -18,7 +18,19 @@ class FakeEventSource {
   }
 }
 
-type Row = { id: number; name: string; createdAt: string };
+type Row = {
+  id: number;
+  name: string;
+  createdAt: string;
+  checkedInAt: string | null;
+  checkedOutAt: string | null;
+};
+const row = (r: Partial<Row> & Pick<Row, 'id' | 'name'>): Row => ({
+  createdAt: new Date().toISOString(),
+  checkedInAt: null,
+  checkedOutAt: null,
+  ...r,
+});
 
 function stubApi(rows: () => Row[]) {
   vi.stubGlobal('EventSource', FakeEventSource);
@@ -26,6 +38,19 @@ function stubApi(rows: () => Row[]) {
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const m = url.match(/visits\/(\d+)\/check-(in|out)$/);
+      if (m) {
+        const r = rows().find((x) => x.id === Number(m[1])) as Row;
+        const now = new Date().toISOString();
+        return new Response(
+          JSON.stringify(
+            m[2] === 'in'
+              ? { ...r, checkedInAt: now, checkedOutAt: null }
+              : { ...r, checkedOutAt: now },
+          ),
+          { status: 200 },
+        );
+      }
       if (init?.method === 'DELETE') return new Response(null, { status: 204 });
       const body = url.endsWith('/health') ? { status: 'ok', uptimeSeconds: 1 } : rows();
       return new Response(JSON.stringify(body), { status: 200 });
@@ -49,7 +74,7 @@ describe('App', () => {
   });
 
   it('deletes a row through the API', async () => {
-    stubApi(() => [{ id: 7, name: 'to-delete', createdAt: new Date().toISOString() }]);
+    stubApi(() => [row({ id: 7, name: 'to-delete' })]);
     render(<App />);
     const button = await screen.findByRole('button', { name: 'Delete to-delete' });
     await act(async () => button.click());
@@ -68,8 +93,24 @@ describe('App', () => {
     const source = FakeEventSource.instances[0];
     expect(source?.url).toBe('/api/v1/visits/events');
 
-    rows = [{ id: 1, name: 'pushed-row', createdAt: new Date().toISOString() }];
+    rows = [row({ id: 1, name: 'pushed-row' })];
     await act(async () => source?.listeners.get('visits-changed')?.());
     expect(await screen.findByText(/pushed-row/)).toBeInTheDocument();
+  });
+
+  it('lists checked-in visits at the top and toggles with the button', async () => {
+    stubApi(() => [
+      row({ id: 1, name: 'acme', checkedInAt: new Date().toISOString() }),
+      row({ id: 2, name: 'globex' }),
+    ]);
+    render(<App />);
+    const live = await screen.findByTestId('checked-in');
+    expect(live).toHaveTextContent('acme');
+    expect(live).not.toHaveTextContent('globex');
+
+    await act(async () => screen.getAllByRole('button', { name: 'Check in' })[0]?.click());
+    expect(screen.getByTestId('checked-in')).toHaveTextContent('globex');
+    await act(async () => screen.getAllByRole('button', { name: 'Check out' })[0]?.click());
+    expect(screen.getByTestId('checked-in')).not.toHaveTextContent('acme');
   });
 });

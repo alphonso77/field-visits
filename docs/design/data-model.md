@@ -11,12 +11,19 @@ erDiagram
     serial id PK
     text name
     timestamptz created_at
+    timestamptz checked_in_at "nullable"
+    timestamptz checked_out_at "nullable"
   }
 ```
 
 `visits` is a placeholder entity showing the full path (schema, migration, service, route,
 shared type, UI). Replace it with the first real domain object and update this diagram in
 the same change.
+
+Check-in state: a visit is checked in when `checked_in_at` is set and `checked_out_at` is null.
+Checking in again clears `checked_out_at`. The API enforces the transitions in a single
+conditional UPDATE (409 on a repeat check-in or a check-out when not checked in); only the
+latest check-in/out pair is kept, not a history.
 
 ## Conventions
 

@@ -2,6 +2,8 @@ import type { Visit } from '@field-visits/shared';
 import { type FormEvent, useEffect, useState } from 'react';
 import { api } from './api.js';
 
+const isCheckedIn = (v: Visit) => v.checkedInAt !== null && v.checkedOutAt === null;
+
 export function App() {
   const [health, setHealth] = useState<'checking' | 'ok' | 'down'>('checking');
   const [rows, setRows] = useState<Visit[]>([]);
@@ -46,6 +48,16 @@ export function App() {
     }
   }
 
+  async function onCheck(row: Visit, isIn: boolean) {
+    setError(null);
+    try {
+      const updated = await (isIn ? api.checkOut(row.id) : api.checkIn(row.id));
+      setRows((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
   async function onDelete(id: number) {
     setError(null);
     try {
@@ -55,6 +67,10 @@ export function App() {
       setError((err as Error).message);
     }
   }
+
+  const checkedIn = rows
+    .filter(isCheckedIn)
+    .sort((a, b) => (a.checkedInAt as string).localeCompare(b.checkedInAt as string));
 
   return (
     <main>
@@ -74,10 +90,29 @@ export function App() {
         </button>
       </form>
       {error && <p role="alert">{error}</p>}
+      <section aria-labelledby="checked-in-heading">
+        <h2 id="checked-in-heading">Checked in now ({checkedIn.length})</h2>
+        {checkedIn.length === 0 ? (
+          <p>Nobody is checked in.</p>
+        ) : (
+          <ul data-testid="checked-in">
+            {checkedIn.map((row) => (
+              <li key={row.id}>
+                {row.name}{' '}
+                <small>since {new Date(row.checkedInAt as string).toLocaleTimeString()}</small>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <h2>All visits</h2>
       <ul>
         {rows.map((row) => (
           <li key={row.id}>
             {row.name} <small>{new Date(row.createdAt).toLocaleString()}</small>{' '}
+            <button type="button" onClick={() => onCheck(row, isCheckedIn(row))}>
+              {isCheckedIn(row) ? 'Check out' : 'Check in'}
+            </button>{' '}
             <button
               type="button"
               aria-label={`Delete ${row.name}`}

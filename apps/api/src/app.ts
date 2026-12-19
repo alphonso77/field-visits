@@ -76,6 +76,24 @@ export function buildApp({ config, db }: AppDeps) {
     events.publish();
     return reply.status(201).send(created);
   });
+  for (const [action, run] of [
+    ['check-in', (id: number) => visits.checkIn(id)],
+    ['check-out', (id: number) => visits.checkOut(id)],
+  ] as const) {
+    app.post(`/api/v1/visits/:id/${action}`, async (req, reply) => {
+      const { id } = visitIdSchema.parse(req.params);
+      const result = await run(id);
+      if (result.status === 'not_found') {
+        return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Not found' } });
+      }
+      if (result.status === 'conflict') {
+        const message = action === 'check-in' ? 'Already checked in' : 'Not checked in';
+        return reply.status(409).send({ error: { code: 'CONFLICT', message } });
+      }
+      events.publish();
+      return result.visit;
+    });
+  }
   app.delete('/api/v1/visits/:id', async (req, reply) => {
     const { id } = visitIdSchema.parse(req.params);
     const removed = await visits.remove(id);
