@@ -9,6 +9,16 @@ Decisions that shaped this repo are recorded in [`docs/adr/`](docs/adr/README.md
 The living design lives in [`docs/design/`](docs/design/overview.md).
 Machine-readable choices from scaffolding are in [`prototype.yaml`](prototype.yaml).
 
+## Screenshots
+
+<p>
+  <img src="docs/screenshots/web.png" alt="Web app in dark mode: live checked-in list above all visits, each with check in/out and delete buttons" height="480">
+  &nbsp;
+  <img src="docs/screenshots/mobile.png" alt="Expo phone app: the same checked-in list and visit cards" height="480">
+</p>
+
+*Web (dark mode, follows the system setting) and the Expo phone app, with live updates between them.*
+
 ## Layout
 
 ```
